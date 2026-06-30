@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>学习笔记 & 待办事项</title>
+<style>
+  :root {
+    --primary: #6366f1;
+    --primary-light: #818cf8;
+    --primary-dark: #4f46e5;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text: #1e293b;
+    --text-secondary: #64748b;
+    --border: #e2e8f0;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -2px rgba(0,0,0,0.04);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: 0.2s ease;
+    --morning: #f59e0b;
+    --afternoon: #3b82f6;
+    --evening: #8b5cf6;
+    --complete: #22c55e;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+  .app-header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    padding: 20px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 12px rgba(99,102,241,0.3);
+  }
+  .app-header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .app-header .subtitle {
+    font-size: 13px;
+    opacity: 0.85;
+    margin-top: 2px;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-top: 14px;
+    background: rgba(255,255,255,0.12);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+  }
+  .tab {
+    flex: 1;
+    padding: 8px 16px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.7);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: var(--transition);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tab.active {
+    background: rgba(255,255,255,0.95);
+    color: var(--primary);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  }
+  .tab:not(.active):hover { color: #fff; }
+  .main { max-width: 800px; margin: 0 auto; padding: 16px; padding-bottom: 80px; }
+
+  /* Todo Section */
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .date-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .date-nav .date-label {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .date-nav .date-label small {
+    font-weight: 400;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-left: 8px;
+  }
+  .date-nav button {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .date-nav button:hover { background: var(--primary-dark); }
+  .date-nav button:active { transform: scale(0.92); }
+
+  .time-slot {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .time-slot-header {
+    padding: 12px 16px;
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .time-slot-header .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .time-slot-header .dot.morning { background: var(--morning); }
+  .time-slot-header .dot.afternoon { background: var(--afternoon); }
+  .time-slot-header .dot.evening { background: var(--evening); }
+  .time-slot-header .count {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--bg);
+    padding: 2px 10px;
+    border-radius: 12px;
+  }
+  .time-slot-body {
+    padding: 0 16px 12px;
+  }
+  .todo-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .todo-item:first-child { border-top: none; }
+  .todo-item .checkbox {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+    cursor: pointer;
+  }
+  .todo-item .checkbox.done {
+    background: var(--complete);
+    border-color: var(--complete);
+  }
+  .todo-item .checkbox.done::after {
+    content: '✓';
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .todo-item .text {
+    flex: 1;
+    font-size: 15px;
+    line-height: 1.5;
+    transition: var(--transition);
+  }
+  .todo-item .text.done {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+  }
+  .todo-empty {
+    color: var(--text-secondary);
+    font-size: 14px;
+    padding: 4px 0;
+    text-align: center;
+    border-top: 1px dashed var(--border);
+  }
+  .todo-add {
+    display: flex;
+    gap: 8px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  .todo-add input {
+    flex: 1;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 14px;
+    outline: none;
+    transition: var(--transition);
+    background: var(--bg);
+  }
+  .todo-add input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+  }
+  .todo-add select {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px;
+    font-size: 13px;
+    outline: none;
+    background: var(--bg);
+    cursor: pointer;
+  }
+  .todo-add button {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+  }
+  .todo-add button:hover { background: var(--primary-dark); }
+  .todo-add button:active { transform: scale(0.96); }
+  .todo-add select:focus { border-color: var(--primary); }
+
+  /* Learning Section */
+  .category-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .category-pill {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+    transition: var(--transition);
+    background: var(--card-bg);
+    color: var(--text-secondary);
+    box-shadow: var(--shadow);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .category-pill.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(99,102,241,0.3);
+  }
+  .category-pill:not(.active):hover { background: #eef2ff; color: var(--primary); }
+  .category-pill .emoji { margin-right: 4px; }
+
+  .learning-content {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    min-height: 200px;
+  }
+  .learning-content h3 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--border);
+    color: var(--primary);
+  }
+  .learning-content .topic {
+    margin-bottom: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .learning-content .topic:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .learning-content .topic-title {
+    font-weight: 600;
+    font-size: 15px;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .learning-content .topic-detail {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    padding-left: 12px;
+    border-left: 3px solid var(--primary-light);
+  }
+  .learning-content .topic-detail ul {
+    list-style: none;
+    padding: 0;
+  }
+  .learning-content .topic-detail li {
+    position: relative;
+    padding: 3px 0 3px 16px;
+  }
+  .learning-content .topic-detail li::before {
+    content: '•';
+    position: absolute;
+    left: 0;
+    color: var(--primary-light);
+    font-weight: 700;
+  }
+  .learning-content .topic-detail .nested {
+    padding-left: 20px;
+    margin: 4px 0;
+  }
+  .learning-content .topic-detail .nested li::before {
+    content: '◦';
+    color: var(--text-secondary);
+  }
+  .learning-content .topic-detail strong {
+    color: var(--text);
+  }
+  .learning-empty {
+    color: var(--text-secondary);
+    text-align: center;
+    padding: 40px 0;
+    font-size: 14px;
+  }
+
+  /* Stats Bar */
+  .stats {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    flex: 1;
+    min-width: 100px;
+    background: var(--card-bg);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+  .stat-card .num {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .stat-card .label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .app-header { padding: 14px 16px; }
+    .app-header h1 { font-size: 18px; }
+    .main { padding: 12px; }
+    .date-nav { padding: 10px 14px; }
+    .date-nav .date-label { font-size: 14px; }
+    .time-slot-header { padding: 10px 14px; font-size: 13px; }
+    .time-slot-body { padding: 0 14px 10px; }
+    .todo-item .text { font-size: 14px; }
+    .todo-add { flex-wrap: wrap; }
+    .todo-add select { flex: 1; min-width: 80px; }
+    .todo-add button { flex: 1; }
+    .learning-content { padding: 16px; }
+    .learning-content h3 { font-size: 16px; }
+    .learning-content .topic-title { font-size: 14px; }
+    .learning-content .topic-detail { font-size: 13px; }
+    .category-pill { font-size: 12px; padding: 5px 12px; }
+    .stats .stat-card { min-width: 80px; padding: 10px 12px; }
+    .stats .stat-card .num { font-size: 18px; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  /* Print */
+  @media print {
+    .app-header { position: static; }
+    .todo-add, .date-nav button { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>📋 学习笔记</h1>
+  <div class="subtitle" id="todayDisplay"></div>
+  <div class="tabs">
+    <button class="tab active" data-tab="todos">✅ 待办事项</button>
+    <button class="tab" data-tab="learning">📖 学习收获</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- ========== TODOS ========== -->
+  <div class="section active" id="section-todos">
+
+    <div class="stats" id="todoStats">
+      <div class="stat-card"><div class="num" id="statTotal">0</div><div class="label">总任务</div></div>
+      <div class="stat-card"><div class="num" id="statDone">0</div><div class="label">已完成</div></div>
+      <div class="stat-card"><div class="num" id="statPending">0</div><div class="label">未完成</div></div>
+    </div>
+
+    <div class="date-nav">
+      <button id="prevDay" title="前一天">‹</button>
+      <div class="date-label" id="currentDateLabel"></div>
+      <button id="nextDay" title="后一天">›</button>
+    </div>
+
+    <div id="todoContainer"></div>
+
+    <div class="time-slot" style="background:var(--card-bg);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;">
+      <div style="font-weight:600;font-size:14px;margin-bottom:10px;">➕ 添加待办</div>
+      <div class="todo-add">
+        <input type="text" id="newTodoInput" placeholder="输入待办内容..." />
+        <select id="newTodoSlot">
+          <option value="morning">上午</option>
+          <option value="afternoon" selected>下午</option>
+          <option value="evening">晚上</option>
+        </select>
+        <button id="addTodoBtn">添加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== LEARNING ========== -->
+  <div class="section" id="section-learning">
+    <div class="stats" id="learningStats">
+      <div class="stat-card"><div class="num" id="statTopics">0</div><div class="label">主题数</div></div>
+      <div class="stat-card"><div class="num" id="statNotes">0</div><div class="label">笔记条数</div></div>
+    </div>
+
+    <div class="category-list" id="categoryList"></div>
+    <div class="learning-content" id="learningContent"></div>
+  </div>
+
+</div>
+
+<script>
+// ========== DATA ==========
+const DATA = {
+  todos: {
+    "2026-06-30": {
+      morning: [],
+      afternoon: [],
+      evening: []
+    }
+  },
+  learning: [
+    {
+      id: "installment-return",
+      name: "分期退货",
+      icon: "🔄",
+      topics: [
+        {
+          title: "退货发起方",
+          items: ["后管：调分期申请查询或分期订单查询", "授权：调paramquery查询、查cuplg表获取分期申请编号"]
+        },
+        {
+          title: "授权发起POS分期退货",
+          items: ["5005/5114（银联渠道→分期申请）", "5006（分期撤销）", "5007/5118（退货）"]
+        },
+        {
+          title: "POS分期撤销场景",
+          items: ["分期预申请、预申请转待请款、请款失败、cuplg查不到分期申请编号 → 退货调7007，其他调授权"]
+        },
+        {
+          title: "当日部分退货",
+          items: ["不占额度，分期请款时冲减贷记未入账", "本金结清将分期未分摊转已入账，再释放已入账额度"]
+        },
+        {
+          title: "当日→隔日退货",
+          items: ["当日部分退货先请款 → 转隔日部分退货 → 入账调额度", "当日全部退货由退货请款处理，分期调额度"]
+        },
+        {
+          title: "分期分摊后部分退货",
+          items: ["分期还款计划表已摊销金额变化公式 = (分期申请金额 - 退货金额) / 分期期数"]
+        },
+        {
+          title: "电销分期退货（荣数）",
+          items: ["能找到原交易 → 走分期退货", "找不到 → 走消费退货"]
+        },
+        {
+          title: "累计退货金额 & 退货未请款金额",
+          items: ["累计退货金额记录于分期申请表，用于订单查询、错误终止、账务聚合查询、退货联机", "退货未请款金额：POS分期、退货联机、订单查询中涉及"]
+        },
+        {
+          title: "退货新老核心差异",
+          items: ["老核心：两笔部分退货=申请金额时，出两笔贷调但订单状态不变", "新核心：订单状态会改变"]
+        },
+        {
+          title: "电销分期超90天退货",
+          items: ["不匹配原交易", "查询cuplg（crcard_serv_poi_cond_no=64, auth_tx_tp_no=B2203）可视为分期退货"]
+        }
+      ]
+    },
+    {
+      id: "apply-cancel",
+      name: "分期申请与撤销",
+      icon: "📝",
+      topics: [
+        {
+          title: "手机银行现金分期申请流程",
+          items: ["7006-0（申请资料修改）→ 7006-1（申请）", "组合交易平台调个人核心5215 → 发消息给EDA", "组合交易平台调1111 → 1111发送短信"]
+        },
+        {
+          title: "前端未收到核心反馈",
+          items: ["显示'交易处理异常'，日终对账差错处理"]
+        },
+        {
+          title: "7003账单分期",
+          items: ["账单日当天不允许申请，到期还款日和最后还款日之前可申请", "不送分期产品编号，查关联关系表"]
+        },
+        {
+          title: "强制通过标志",
+          items: ["大额、POS、现金分期有强制通过标志", "账单分期和交易分期没有"]
+        },
+        {
+          title: "7004交易分期",
+          items: ["查分期计划与分期产品和卡产品关联关系表", "通过卡产品编号、PRMCD、INSTPLAN、分期计划编号查询", "获取分期产品编号、期数、上下限金额等"]
+        },
+        {
+          title: "交易分期撤销",
+          items: ["申请状态→申请取消", "订单状态→错误终止"]
+        },
+        {
+          title: "7008 / 7006",
+          items: ["7008：老悦享、大额现金分期 = 额度外现金分期；新悦享 = 购易贷（授权）", "7006：额度内现金分期"]
+        },
+        {
+          title: "大额现金分期 & 老悦享",
+          items: ["大额现金分期无实体卡，通过额度授信", "老悦享贷调生成一笔贷记，分期均放款至支用金", "新悦享：先消费再分期，授权做占额和转分期"]
+        },
+        {
+          title: "其他",
+          items: ["账单、现金、大额分期会调交易反欺诈接口", "附属卡查询权限：主副卡标识代码=1为主卡", "卡片O码：新核心触发强制提前还款，老核心不触发"]
+        }
+      ]
+    },
+    {
+      id: "early-repay",
+      name: "分期提前还款",
+      icon: "💰",
+      topics: [
+        {
+          title: "支用金判断",
+          items: ["全部提前还款有支用金处理", "部分提前还款无支用金处理", "分期放款方式代码=5为放款至支用金"]
+        },
+        {
+          title: "提前还款违约金计算",
+          items: [
+            "入参上送手续费或费率时：部分=手续费+金额×费率；全部=手续费+未入账金额×费率",
+            "入参未上送时（调定价获取）：部分=固定费用+金额×费率；全部按剩余金额或剩余N期计算"
+          ]
+        },
+        {
+          title: "其他",
+          items: ["部分和全部提前还款均更新分期订单表和还款计划表", "贷中发起现金分期、老悦享分期：全部提前还款时发短信", "生产参数不支持部分提前还款"]
+        }
+      ]
+    },
+    {
+      id: "overdue",
+      name: "逾期检查",
+      icon: "⚠️",
+      topics: [
+        {
+          title: "当前逾期等级检查",
+          items: ["账户逾期等级 > 分期类型参数表配置值 → 不通过"]
+        },
+        {
+          title: "范围内逾期等级检查",
+          items: ["A个月之内，逾期等级>B级累计>=C次 → 不通过"]
+        },
+        {
+          title: "参数迁移",
+          items: [
+            "逾期检查月份数 ← prmmp.M1_MTHS",
+            "逾期检查次数 ← prmm.M1_HIODU",
+            "逾期检查等级值：新核心新增参数，默认为空"
+          ]
+        },
+        {
+          title: "新核心参数用法",
+          items: [
+            "逾期检查次数：截取近12月逾期标识码前X位，检查连续'1'的个数",
+            "逾期检查等级值：查X个月内账单账户逾期期数，检查是否>等级值",
+            "逾期管理账户表逾期等级 > 分期类型参数表逾期期数 → 报错YBLAMS430"
+          ]
+        }
+      ]
+    },
+    {
+      id: "amount-calc",
+      name: "分期金额计算",
+      icon: "🧮",
+      topics: [
+        {
+          title: "每期还款本金",
+          items: ["首期=申请金额/期数", "其他期=剩余本金/剩余期数", "末期=总金额-其他期之和"]
+        },
+        {
+          title: "每期手续费",
+          items: ["分期收取：首期=总手续费/期数；其他期=剩余/剩余期数；末期=总-其他之和", "一次性收取：首期=总手续费；剩余=0"]
+        },
+        {
+          title: "总手续费",
+          items: ["= 分期金额 × 最终费率", "超过上限/下限时取上限/下限"]
+        },
+        {
+          title: "商户补贴 & 红包",
+          items: ["商户补贴金额=金额×费率+固定金额；持卡人承担=总手续费-商户补贴", "红包≥持卡人承担手续费→扣减；<→为0；未送→不变"]
+        }
+      ]
+    },
+    {
+      id: "pos-installment",
+      name: "POS分期",
+      icon: "💳",
+      topics: [
+        {
+          title: "基本规则",
+          items: ["POS分期不调额度，由授权调额度", "附属卡不支持办理POS分期", "授权调额度涉及 limit_ctrl_unit_check（管控单元）"]
+        },
+        {
+          title: "分期暂停与抛账日期",
+          items: [
+            "上送暂停期数 → 更新抛账日期；未上送 → 不更新",
+            "暂停后激活同理",
+            "抛账时：抛账日期<=当前日期的都抛"
+          ]
+        }
+      ]
+    },
+    {
+      id: "params-config",
+      name: "分期参数与配置",
+      icon: "⚙️",
+      topics: [
+        {
+          title: "参数表归属",
+          items: ["分期计划参数表 → 卡产品", "分期类型参数表 → 账产品", "分期费用/利息/入账/状态变动代码表 → 分期产品"]
+        },
+        {
+          title: "路由规则",
+          items: ["通过分期类型、分期计划编号、分期操作阶段代码路由", "大额分期：卡产品编号 + 授权大类"]
+        }
+      ]
+    },
+    {
+      id: "system-devops",
+      name: "系统与发版",
+      icon: "🚀",
+      topics: [
+        {
+          title: "批量任务",
+          items: ["运维管控平台 → 调度任务监控 → ngcc核心全批任务 → 账务批后 → 银联分期交易文件"]
+        },
+        {
+          title: "发版流程",
+          items: ["SITB发版：运维管控系统 → 制品库 → 制品管理 → 选择分期 → 上传jar包", "代码发版：分支管理deploy → boot工程合并服务"]
+        }
+      ]
+    },
+    {
+      id: "subsidy",
+      name: "贴息",
+      icon: "💵",
+      topics: [
+        {
+          title: "幂等表记录",
+          items: ["申请时插入交易标识码=1的记录", "撤销时插入交易标识码=3的记录"]
+        },
+        {
+          title: "账务定时批量",
+          items: ["每5分钟执行一次，记入交易标识码=0的金额变动数据", "日终处理交易标识码=0的数据"]
+        }
+      ]
+    }
+  ]
+};
+
+// ========== STATE ==========
+let state = {
+  currentDate: new Date().toISOString().slice(0,10),
+  activeTab: 'todos',
+  activeCategory: null,
+  todoData: null
+};
+
+function initState() {
+  const saved = localStorage.getItem('mynotes_todos');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      state.todoData = parsed;
+    } catch(e) {
+      state.todoData = JSON.parse(JSON.stringify(DATA.todos));
+    }
+  } else {
+    state.todoData = JSON.parse(JSON.stringify(DATA.todos));
+  }
+  // set active category
+  state.activeCategory = DATA.learning[0]?.id || null;
+}
+initState();
+
+// ========== HELPERS ==========
+function saveTodos() {
+  localStorage.setItem('mynotes_todos', JSON.stringify(state.todoData));
+}
+
+function getDayTodos(dateStr) {
+  if (!state.todoData[dateStr]) {
+    state.todoData[dateStr] = { morning: [], afternoon: [], evening: [] };
+    saveTodos();
+  }
+  return state.todoData[dateStr];
+}
+
+const WEEKDAY = ['日','一','二','三','四','五','六'];
+
+function formatDateLabel(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  const w = WEEKDAY[d.getDay()];
+  const today = new Date().toISOString().slice(0,10);
+  const suffix = dateStr === today ? ' · 今天' : '';
+  return `${y}年${m}月${day}日 周${w}${suffix}`;
+}
+
+const SLOT_LABELS = { morning: '上午', afternoon: '下午', evening: '晚上' };
+const SLOT_COLORS = { morning: 'var(--morning)', afternoon: 'var(--afternoon)', evening: 'var(--evening)' };
+const SLOT_CLASS = { morning: 'morning', afternoon: 'afternoon', evening: 'evening' };
+
+// ========== RENDER TODOS ==========
+function renderTodos() {
+  const container = document.getElementById('todoContainer');
+  const dateLabel = document.getElementById('currentDateLabel');
+  dateLabel.textContent = formatDateLabel(state.currentDate);
+
+  const dayTodos = getDayTodos(state.currentDate);
+
+  let html = '';
+  for (const slot of ['morning', 'afternoon', 'evening']) {
+    const items = dayTodos[slot] || [];
+    const doneCount = items.filter(i => i.done).length;
+    html += `
+      <div class="time-slot">
+        <div class="time-slot-header">
+          <span class="dot ${SLOT_CLASS[slot]}"></span>
+          ${SLOT_LABELS[slot]}
+          <span class="count">${doneCount}/${items.length}</span>
+        </div>
+        <div class="time-slot-body" id="slot-${slot}">
+          ${items.length === 0 ? '<div class="todo-empty">暂无待办</div>' : items.map((item, idx) => `
+            <div class="todo-item" data-slot="${slot}" data-idx="${idx}">
+              <div class="checkbox ${item.done ? 'done' : ''}"></div>
+              <div class="text ${item.done ? 'done' : ''}">${escapeHtml(item.text)}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+  }
+  container.innerHTML = html;
+
+  // bind click for todo items
+  container.querySelectorAll('.todo-item').forEach(el => {
+    el.addEventListener('click', function() {
+      const slot = this.dataset.slot;
+      const idx = parseInt(this.dataset.idx);
+      const dayTodos = getDayTodos(state.currentDate);
+      dayTodos[slot][idx].done = !dayTodos[slot][idx].done;
+      saveTodos();
+      renderTodos();
+    });
+  });
+
+  updateTodoStats();
+}
+
+function updateTodoStats() {
+  let total = 0, done = 0;
+  const dayTodos = getDayTodos(state.currentDate);
+  for (const slot of ['morning', 'afternoon', 'evening']) {
+    const items = dayTodos[slot] || [];
+    total += items.length;
+    done += items.filter(i => i.done).length;
+  }
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statPending').textContent = total - done;
+}
+
+// ========== RENDER LEARNING ==========
+function renderLearning() {
+  // category pills
+  const list = document.getElementById('categoryList');
+  list.innerHTML = DATA.learning.map(cat => `
+    <button class="category-pill ${state.activeCategory === cat.id ? 'active' : ''}" data-cat="${cat.id}">
+      <span class="emoji">${cat.icon}</span> ${cat.name}
+    </button>
+  `).join('');
+
+  list.querySelectorAll('.category-pill').forEach(el => {
+    el.addEventListener('click', function() {
+      state.activeCategory = this.dataset.cat;
+      renderLearning();
+    });
+  });
+
+  // content
+  const cat = DATA.learning.find(c => c.id === state.activeCategory);
+  const content = document.getElementById('learningContent');
+  if (!cat) {
+    content.innerHTML = '<div class="learning-empty">请选择一个分类</div>';
+    return;
+  }
+
+  let totalNotes = 0;
+  let html = `<h3>${cat.icon} ${cat.name}</h3>`;
+  for (const topic of cat.topics) {
+    totalNotes += topic.items.length;
+    html += `<div class="topic"><div class="topic-title">${topic.title}</div><div class="topic-detail"><ul>`;
+    for (const item of topic.items) {
+      html += `<li>${escapeHtml(item)}</li>`;
+    }
+    html += `</ul></div></div>`;
+  }
+  html += cat.topics.length === 0 ? '<div class="learning-empty">暂无内容</div>' : '';
+  content.innerHTML = html;
+
+  document.getElementById('statTopics').textContent = cat.topics.length;
+  document.getElementById('statNotes').textContent = totalNotes;
+}
+
+// ========== UTILS ==========
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ========== EVENTS ==========
+// Tab switching
+document.querySelectorAll('.tab').forEach(el => {
+  el.addEventListener('click', function() {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+    state.activeTab = this.dataset.tab;
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('section-' + state.activeTab).classList.add('active');
+  });
+});
+
+// Date navigation
+document.getElementById('prevDay').addEventListener('click', () => {
+  const d = new Date(state.currentDate + 'T00:00:00');
+  d.setDate(d.getDate() - 1);
+  state.currentDate = d.toISOString().slice(0,10);
+  renderTodos();
+});
+document.getElementById('nextDay').addEventListener('click', () => {
+  const d = new Date(state.currentDate + 'T00:00:00');
+  d.setDate(d.getDate() + 1);
+  state.currentDate = d.toISOString().slice(0,10);
+  renderTodos();
+});
+
+// Slider keyboard
+document.addEventListener('keydown', e => {
+  if (state.activeTab !== 'todos') return;
+  if (e.key === 'ArrowLeft') document.getElementById('prevDay').click();
+  if (e.key === 'ArrowRight') document.getElementById('nextDay').click();
+});
+
+// Add todo
+document.getElementById('addTodoBtn').addEventListener('click', addTodo);
+document.getElementById('newTodoInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') addTodo();
+});
+
+function addTodo() {
+  const input = document.getElementById('newTodoInput');
+  const slot = document.getElementById('newTodoSlot').value;
+  const text = input.value.trim();
+  if (!text) return;
+  const dayTodos = getDayTodos(state.currentDate);
+  dayTodos[slot].push({ text, done: false });
+  saveTodos();
+  input.value = '';
+  input.focus();
+  renderTodos();
+}
+
+// ========== INIT ==========
+document.getElementById('todayDisplay').textContent = '今天是 ' + formatDateLabel(new Date().toISOString().slice(0,10));
+renderTodos();
+renderLearning();
+</script>
+</body>
+</html>
